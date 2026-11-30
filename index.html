@@ -323,6 +323,36 @@ alert("Kayıt başarılı");
 
 function login(){
 
+const savedUser =
+JSON.parse(localStorage.getItem("novarentUser"));
+
+const email =
+document.getElementById("email").value;
+
+const password =
+document.getElementById("password").value;
+
+if(
+savedUser &&
+savedUser.email === email &&
+savedUser.password === password
+){
+
+document.getElementById("welcome").innerHTML=
+"Hoşgeldiniz " + savedUser.name +
+(savedUser.premium ? " ⭐ Premium Üye" : "");
+
+alert("Giriş yapıldı");
+
+}else{
+
+alert("E-posta veya şifre hatalı");
+
+}
+
+}
+
+
 const user=JSON.parse(localStorage.getItem("novarentUser"));
 
 if(user){
