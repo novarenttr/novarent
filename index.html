@@ -118,4 +118,10 @@ Object.assign(PLATE_BOXES,{"c40":["2023_Peugeot_2008_in_Vertigo",[[0.05,0.58,0.1
 for(const n of NEW_CARS){const {_wiki,...c}=n;photoPages[c.id]=_wiki;if(!seeds.some(s=>s.id===c.id))seeds.push(c)}
 if(read('seedv',1)<2){for(const n of NEW_CARS){const {_wiki,...c}=n;if(!cars.some(x=>x.id===c.id))cars.push({...c})}save('seedv',2);persist()}
 filters();renderCars();
+/* ===== V4.5 EKLENTİSİ: Stüdyo/yapay görünen 4 fotoğraf yerine gerçek fotoğraflar ===== */
+const REAL_PHOTOS={c0:['BMW 3 Series (G20)','bmw.jpg'],c1:['Mercedes-Benz C-Class (W206)','mercedes.jpg'],c4:['Fiat Tipo (2015)','fiat.jpg'],c5:['Volkswagen Passat (B9)','passat.jpg']};
+Object.assign(PLATE_BOXES,{"c0":["2019_BMW_318d_SE_Automatic_2",[[0.08,0.63,0.22,0.78]]],"c1":["Mercedes-Benz_W206_IMG_5796.",[[0.09,0.69,0.23,0.83]]],"c4":["Fiat_Tipo_Sedan_Facelift_Leo",[[0.77,0.67,0.92,0.81]]],"c5":["VW_Passat_Variant_Elegance_%",[[0.07,0.6,0.22,0.74]]]});
+for(const [id,[title,old]] of Object.entries(REAL_PHOTOS)){photoPages[id]=title;const s=seeds.find(x=>x.id===id);if(s&&s.img===old)s.img='illustration.svg'}
+if(read('seedv',1)<3){for(const [id,[,old]] of Object.entries(REAL_PHOTOS)){const c=cars.find(x=>x.id===id);if(c&&c.img===old)c.img='illustration.svg'}save('seedv',3);persist()}
+renderCars();
 </script></body></html>
