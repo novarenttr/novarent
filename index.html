@@ -188,4 +188,19 @@ const ratingHTML=(id,big)=>{const {r,n}=carRating(id);const full=Math.round(r);r
 const renderCarsRating=renderCars;renderCars=function(){renderCarsRating();document.querySelectorAll('#carList .car').forEach(a=>{const id=a.querySelector('img[data-photo-id]')?.dataset.photoId,h3=a.querySelector('.body h3');if(id&&h3&&!a.querySelector('.rating'))h3.insertAdjacentHTML('afterend',ratingHTML(id))})};
 const detailRating=detail;detail=function(id){detailRating(id);const h=document.querySelector('#modal h2');if(h&&car(id))h.insertAdjacentHTML('afterend',ratingHTML(id,true))};
 renderCars();
+/* ===== V6: Ortak veritabanı (Firebase Firestore) =====
+   Kullanıcılar, rezervasyonlar, yorumlar, mesajlar ve araçlar artık sadece bu tarayıcıda değil, internetteki ortak veritabanında da tutulur.
+   Böylece başka bir bilgisayardan (örneğin yönetici panelinden) aynı kayıtlar görülür. Veritabanına ulaşılamazsa site eskisi gibi bu tarayıcıyla çalışır. */
+const SHARED_KEYS=['users','bookings','reviews','messages','cars'];
+const lsSet=Storage.prototype.setItem;let dbRef=null,dbReady=false;const dbDirty=new Set();
+function dbPush(k,json){if(!dbRef)return;dbRef.doc(k).set({v:json,t:firebase.firestore.FieldValue.serverTimestamp()}).catch(e=>console.warn('Veritabanına yazılamadı:',k,e))}
+Storage.prototype.setItem=function(name,value){lsSet.call(this,name,value);if(this===localStorage&&String(name).startsWith('nr3_')){const k=String(name).slice(4);if(SHARED_KEYS.includes(k)){if(dbReady)dbPush(k,value);else dbDirty.add(k)}}};
+function dbMerge(remote,local){const key=x=>x&&x.id?'id:'+x.id:'j:'+JSON.stringify(x);const seen=new Set(remote.map(key));return remote.concat(local.filter(x=>!seen.has(key(x))))}
+function dbApply(k,arr){lsSet.call(localStorage,'nr3_'+k,JSON.stringify(arr));if(k==='users')users=arr;else if(k==='bookings')bookings=arr;else if(k==='cars')cars=arr;else if(k==='reviews')reviews=arr}
+let dbRenderTimer=null;function dbRender(){clearTimeout(dbRenderTimer);dbRenderTimer=setTimeout(()=>{try{renderCars();reviewState=null;renderReviews()}catch(e){console.warn(e)}},80)}
+function startSharedDB(){loadFirebase().then(()=>loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js')).then(()=>{dbRef=firebase.firestore().collection('nr3');let first=true;dbRef.onSnapshot(snap=>{const remote={};snap.forEach(d=>{try{remote[d.id]=JSON.parse(d.data().v)}catch(e){}});const firstEver=!read('synced',false);for(const k of SHARED_KEYS){const local=read(k,null);if(remote[k]===undefined){if(first&&local)dbPush(k,JSON.stringify(local));continue}let val=remote[k];if(first&&(firstEver||dbDirty.has(k))&&Array.isArray(val)&&Array.isArray(local)&&k!=='cars'){const merged=dbMerge(val,local);if(merged.length!==val.length){val=merged;dbPush(k,JSON.stringify(val))}}if(JSON.stringify(val)!==JSON.stringify(local))dbApply(k,val)}if(first){first=false;dbReady=true;dbDirty.clear();lsSet.call(localStorage,'nr3_synced','true')}dbRender()},err=>{console.warn('Ortak veritabanına bağlanılamadı, site bu tarayıcıyla çalışıyor:',err)})}).catch(e=>console.warn('Firestore yüklenemedi:',e))}
+startSharedDB();
+/* "Sadece bu tarayıcıda" yazan eski notlar güncellendi */
+const dialogShared=dialog;dialog=function(s){s=String(s).replace('Kayıtlar yalnız bu tarayıcıdadır.','Kayıtlar NovaRent veritabanında saklanır.').replace('Yazdığınız bilgiler yalnız bu tarayıcıda saklanır.','Yazdığınız ad ve e-posta NovaRent veritabanında saklanır.').replace('Your details stay in this browser.','Your name and email are stored in the NovaRent database.');return dialogShared(s)};
+contactSend=function(e){e.preventDefault();let f=Object.fromEntries(new FormData(e.target));save('messages',[...read('messages',[]),{...f,date:new Date().toISOString()}]);e.target.reset();toast(tr('Mesajınız gönderildi, teşekkürler!','Your message was sent, thank you!'))};
 </script></body></html>
